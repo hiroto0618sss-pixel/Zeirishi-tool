@@ -1,0 +1,78 @@
+{
+  "sources": [
+    {
+      "id": "HOJIN-74-1",
+      "kind": "law",
+      "file": "HOJIN-74-1.md",
+      "title": "法人税法第七十四条第1項（確定申告）",
+      "law_id": "340AC0000000034",
+      "law_title": "法人税法",
+      "article": "74",
+      "paragraph": "1",
+      "asof": "2026-05-31",
+      "law_revision_id": "340AC0000000034_20260401_508AC0000000012",
+      "enforcement_date": "2026-04-01",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/340AC0000000034?asof=2026-05-31&response_format=json&law_full_text_format=json",
+      "retrieved_at": "2026-11-13 14:18 JST",
+      "sha256": "c731a0a558ec814d5adc25dac7e71b96835853a902ba0523ad660f5230026a63"
+    },
+    {
+      "id": "TSUSOKU-10-1",
+      "kind": "law",
+      "file": "TSUSOKU-10-1.md",
+      "title": "国税通則法第十条第1項（期間の計算及び期限の特例）",
+      "law_id": "337AC0000000066",
+      "law_title": "国税通則法",
+      "article": "10",
+      "paragraph": "1",
+      "asof": "2026-05-31",
+      "law_revision_id": "337AC0000000066_20260525_506AC0000000052",
+      "enforcement_date": "2026-05-25",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/337AC0000000066?asof=2026-05-31&response_format=json&law_full_text_format=json",
+      "retrieved_at": "2026-11-13 14:18 JST",
+      "sha256": "676f3f19179d2e9945e2baa73f47d844042d864f05a362ba797b68da42932fdc"
+    },
+    {
+      "id": "TSUSOKU-10-2",
+      "kind": "law",
+      "file": "TSUSOKU-10-2.md",
+      "title": "国税通則法第十条第2項（期間の計算及び期限の特例）",
+      "law_id": "337AC0000000066",
+      "law_title": "国税通則法",
+      "article": "10",
+      "paragraph": "2",
+      "asof": "2026-05-31",
+      "law_revision_id": "337AC0000000066_20260525_506AC0000000052",
+      "enforcement_date": "2026-05-25",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/337AC0000000066?asof=2026-05-31&response_format=json&law_full_text_format=json",
+      "retrieved_at": "2026-11-13 14:18 JST",
+      "sha256": "676f3f19179d2e9945e2baa73f47d844042d864f05a362ba797b68da42932fdc"
+    },
+    {
+      "id": "TSUSOKU-KIHON-TSUTATSU-10",
+      "kind": "通達",
+      "file": "TSUSOKU-KIHON-TSUTATSU-10.md",
+      "title": "第10条関係　期間の計算及び期限の特例｜国税庁",
+      "publisher": "国税庁",
+      "url": "https://www.nta.go.jp/law/tsutatsu/kihon/tsusoku/01/03/10.htm",
+      "retrieved_at": "2026-11-13 14:18 JST",
+      "sha256": "db064ff42e5c5eb875c32ade45d4cad2e38908e2ba5294a2bb7b1804e8bdf70e"
+    },
+    {
+      "id": "TSUSOKUREI-2-2",
+      "kind": "law",
+      "file": "TSUSOKUREI-2-2.md",
+      "title": "国税通則法施行令第二条第2項（期限の特例）",
+      "law_id": "337CO0000000135",
+      "law_title": "国税通則法施行令",
+      "article": "2",
+      "paragraph": "2",
+      "asof": "2026-05-31",
+      "law_revision_id": "337CO0000000135_20260401_507CO0000000126",
+      "enforcement_date": "2026-04-01",
+      "url": "https://laws.e-gov.go.jp/api/2/law_data/337CO0000000135?asof=2026-05-31&response_format=json&law_full_text_format=json",
+      "retrieved_at": "2026-11-13 14:18 JST",
+      "sha256": "d43732150ecbf2b0e12426c5a3b0289921be919480ddda742a9650cbd13986af"
+    }
+  ]
+}

@@ -2,10 +2,14 @@
   "name": "zeirishi-tool",
   "version": "0.1.0",
   "private": true,
-  "description": "税理士業務で使うツール集（税務期限エンジン）",
+  "description": "税理士業務で使うツール集（税務期限エンジン・質疑対応）",
   "license": "UNLICENSED",
   "scripts": {
     "test": "node --test",
-    "update-holidays": "node scripts/update-holidays.mjs"
+    "update-holidays": "node scripts/update-holidays.mjs",
+    "qa:new": "node qa/scripts/new-memo.js",
+    "qa:law": "node qa/scripts/fetch-law.js",
+    "qa:page": "node qa/scripts/fetch-page.js",
+    "qa:check": "node qa/scripts/check-memo.js"
   }
 }
