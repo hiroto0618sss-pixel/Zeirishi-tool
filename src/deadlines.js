@@ -115,12 +115,15 @@
     return holidays.holidays && typeof holidays.holidays === 'object' ? holidays.holidays : holidays;
   }
 
-  // 休日ならその理由（文字列）、平日なら null
-  function nonBusinessReason(iso, holidays) {
+  // 休日ならその理由（文字列）、平日なら null。
+  //   local（地方税）が true のときは 1/2・1/3 を休日として扱わない（保守的な扱い）。
+  //   地方税法20の5②・同施行令6の18②が明示するのは日曜・祝日等・土曜・12/29〜12/31 だけで、
+  //   1/2・1/3 は民法142条の「その他の休日」や自治体の休日条例（地方自治法4の2④）によるため、一次資料で確定できていない。
+  function nonBusinessReason(iso, holidays, local) {
     var map = holidayMap(holidays);
     var md = iso.slice(5);
     if (map[iso]) return '祝日（' + map[iso] + '）';
-    if (md === '01-02' || md === '01-03') return '年始の休日（' + Number(iso.slice(8)) + '日）';
+    if (!local && (md === '01-02' || md === '01-03')) return '年始の休日（' + Number(iso.slice(8)) + '日）';
     if (md === '12-29' || md === '12-30' || md === '12-31') return '年末の休日（12/' + Number(iso.slice(8)) + '）';
     var wd = fromIso(iso).getUTCDay();
     if (wd === 0) return '日曜日';
@@ -128,15 +131,15 @@
     return null;
   }
 
-  function isBusinessDay(iso, holidays) {
-    return nonBusinessReason(iso, holidays) === null;
+  function isBusinessDay(iso, holidays, local) {
+    return nonBusinessReason(iso, holidays, local) === null;
   }
 
   // iso が休日なら翌日以後で最初の平日を返す。平日ならそのまま。
-  function adjustToBusinessDay(iso, holidays) {
+  function adjustToBusinessDay(iso, holidays, local) {
     var d = iso;
     var guard = 0;
-    while (!isBusinessDay(d, holidays)) {
+    while (!isBusinessDay(d, holidays, local)) {
       d = addDays(d, 1);
       if (++guard > 31) throw new Error('平日が見つかりません: ' + iso);
     }
@@ -147,14 +150,15 @@
   // 期限項目の生成
   // ---------------------------------------------------------------------------
   function makeItem(statutoryDate, fields, holidays) {
-    var dueDate = adjustToBusinessDay(statutoryDate, holidays);
+    var local = !!fields.local;
+    var dueDate = adjustToBusinessDay(statutoryDate, holidays, local);
     var holidayRule = fields.local ? HOLIDAY_RULE_LOCAL : HOLIDAY_RULE_NATIONAL;
     var item = {
       dueDate: dueDate,
       weekday: weekdayOf(dueDate),
       statutoryDate: statutoryDate,
       shifted: dueDate !== statutoryDate,
-      shiftReason: dueDate !== statutoryDate ? nonBusinessReason(statutoryDate, holidays) : null,
+      shiftReason: dueDate !== statutoryDate ? nonBusinessReason(statutoryDate, holidays, local) : null,
       tax: fields.tax,
       procedure: fields.procedure,
       period: fields.period,
@@ -167,6 +171,11 @@
     };
     if (item.shifted) {
       item.basis = item.basis + '（休日による延長: ' + holidayRule + '）';
+    }
+    var dmd = dueDate.slice(5);
+    if (local && (dmd === '01-02' || dmd === '01-03')) {
+      item.note = (item.note ? item.note + ' ' : '') +
+        '1/2・1/3 を地方税の休日として扱うかを一次資料で確定できていないため、休日としない早い方の日付を表示しています（自治体の休日条例により翌日以後に延びる場合があります。地方自治法4の2④）。';
     }
     return item;
   }

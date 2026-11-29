@@ -689,3 +689,15 @@ test('消費税の中間申告: 9か月の事業年度で年3回 → 2回（最�
   const m = consInterims(run(input).items).filter((it) => it.period.startsWith('2026年4月〜2026年12月期'));
   assert.deepEqual(m.map((it) => it.statutoryDate), ['2026-08-31', '2026-11-30']);
 });
+
+test('地方税は 1/2・1/3 を休日としない（保守的）: 10月決算（2024/10期）の法人住民税・事業税は 2025/1/2、国税は 1/6', () => {
+  const { items } = run(corp({ year: 2025, fiscalEndMonth: 10 }));
+  const pick = (prefix) => items.find((it) => it.tax.startsWith(prefix) && it.procedure.startsWith('確定') && it.statutoryDate === '2024-12-31');
+  assert.equal(pick('法人税').dueDate, '2025-01-06'); // 12/31・1/1・1/2・1/3 を飛ばし、1/4(土)・1/5(日) → 1/6
+  const j = pick('法人住民税');
+  assert.equal(j.dueDate, '2025-01-02'); // 12/31（年末）・1/1（元日）を飛ばす
+  assert.match(j.note, /地方自治法4の2④/);
+  assert.equal(pick('法人事業税').dueDate, '2025-01-02');
+  assert.equal(engine.isBusinessDay('2025-01-02', holidays, true), true);
+  assert.equal(engine.isBusinessDay('2025-01-02', holidays), false);
+});
