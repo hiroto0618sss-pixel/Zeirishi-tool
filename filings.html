@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>届出期限チェッカー</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-nav"><a href="index.html">← ツール一覧</a></nav>
+    <h1>届出期限チェッカー</h1>
+    <p class="lead">設立・開業時と事業年度ごとの主な届出について、「いつまでに出せば、いつから効くか」を根拠条文つきで表示します。</p>
+  </header>
+
+  <main>
+    <form id="form" class="panel" novalidate>
+      <fieldset>
+        <legend>基本情報</legend>
+        <div class="row">
+          <span class="label">区分</span>
+          <label class="choice"><input type="radio" name="entityType" value="corporation" checked> 法人</label>
+          <label class="choice"><input type="radio" name="entityType" value="individual"> 個人</label>
+        </div>
+        <div class="row">
+          <label class="label" for="asOf">基準日</label>
+          <input id="asOf" name="asOf" type="date" required>
+          <span class="hint">この日を含む事業年度（個人は暦年）と翌期の届出を表示します。</span>
+        </div>
+        <div class="row">
+          <label class="label" for="payrollStartDate">給与支払の開始日</label>
+          <input id="payrollStartDate" name="payrollStartDate" type="date">
+          <span class="hint">給与支払事務所等の開設届の期限を計算します（任意）。</span>
+        </div>
+      </fieldset>
+
+      <fieldset id="corpFields">
+        <legend>法人の情報</legend>
+        <div class="row">
+          <label class="label" for="fiscalEndMonth">決算月</label>
+          <select id="fiscalEndMonth" name="fiscalEndMonth"></select>
+        </div>
+        <div class="row">
+          <label class="label" for="establishedDate">設立日</label>
+          <input id="establishedDate" name="establishedDate" type="date">
+          <span class="hint">入力すると設立時の届出も表示します（任意）。</span>
+        </div>
+        <div class="row">
+          <span class="label">法人税の延長特例</span>
+          <label class="choice"><input type="checkbox" name="corpTaxExtension"> あり</label>
+          <select id="corpTaxExtensionMonths" name="corpTaxExtensionMonths" aria-label="延長月数">
+            <option value="1">+1か月</option>
+            <option value="2">+2か月（指定）</option>
+            <option value="3">+3か月（指定）</option>
+            <option value="4">+4か月（指定）</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="label" for="shareholdersMeetingDate">株主総会等の決議日</label>
+          <input id="shareholdersMeetingDate" name="shareholdersMeetingDate" type="date">
+          <span class="hint">事前確定届出給与の期限の計算に使います（任意）。</span>
+        </div>
+      </fieldset>
+
+      <fieldset id="indFields" hidden>
+        <legend>個人の情報</legend>
+        <div class="row">
+          <label class="label" for="businessStartDate">開業日</label>
+          <input id="businessStartDate" name="businessStartDate" type="date">
+          <span class="hint">入力すると開業時の届出も表示します（任意）。</span>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit" class="primary">届出を確認</button>
+        <button type="button" id="csvButton" disabled>CSVで書き出す</button>
+      </div>
+      <p id="errors" class="errors" role="alert" hidden></p>
+    </form>
+
+    <section id="result" class="panel" hidden>
+      <h2 id="startupTitle">設立・開業時の届出</h2>
+      <div class="table-wrap" id="startupWrap"></div>
+      <h2 id="periodicTitle"></h2>
+      <div class="table-wrap" id="periodicWrap"></div>
+      <p class="footnote">
+        「休日」欄: 「延長なし」は期限が土日祝日でも延長されない届出（国税庁タックスアンサーNo.6629（注2））、
+        「未確認」は延長されるか確認できていないため延長しない日付を表示しているものです。郵送なら通信日付印の日に提出したものとみなされます。
+      </p>
+    </section>
+
+    <section class="panel notice">
+      <h2>ご利用にあたって</h2>
+      <ul>
+        <li>主な届出だけを載せています。要件（基準期間の課税売上高、2年間の継続適用、高額特定資産の取得など）を満たすかは個別に確認してください。</li>
+        <li>地方税（都道府県・市町村）の設立届・開業届は条例で期限が決まっているため、各自治体で確認してください。</li>
+        <li>入力した内容はこのブラウザの中だけで計算に使い、どこにも送信・保存しません。</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="data/holidays.js"></script>
+  <script src="src/deadlines.js"></script>
+  <script src="src/filings.js"></script>
+  <script src="filings-app.js"></script>
+</body>
+</html>

@@ -135,3 +135,6 @@ td.note { font-size: 0.85rem; color: var(--muted); }
   .panel { border: 0; padding: 0; }
   table { min-width: 0; }
 }
+
+.site-nav { padding-top: 12px; font-size: 0.9rem; }
+.site-nav a { color: var(--accent); }
