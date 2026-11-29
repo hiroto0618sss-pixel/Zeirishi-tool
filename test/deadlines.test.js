@@ -38,7 +38,7 @@ function find(items, pred) {
 }
 
 function corpFinal(items) {
-  return find(items, (it) => it.tax === '法人税・地方法人税' && it.procedure.startsWith('確定申告'));
+  return find(items, (it) => it.tax.startsWith('法人税・地方法人税') && it.procedure.startsWith('確定申告'));
 }
 
 function consFinal(items) {
@@ -183,10 +183,12 @@ test('法人税の中間申告: 前期税額×6/12 が10万円超なら必要、
 
 test('法人税の中間申告: 3月決算 → 11/30', () => {
   const { items } = run(corp({ year: 2026, fiscalEndMonth: 3, prevCorpTax: 1000000 }));
-  const m = find(items, (it) => it.tax === '法人税・地方法人税' && it.procedure.startsWith('中間'));
+  const m = find(items, (it) => it.tax.startsWith('法人税・地方法人税') && it.procedure.startsWith('中間'));
   assert.equal(m.length, 1);
   assert.equal(m[0].dueDate, '2026-11-30'); // 月
-  assert.equal(m[0].basis, '法法71①');
+  // 2026年4月1日以後に開始する事業年度は防衛特別法人税の課税事業年度（防衛財確法11）
+  assert.equal(m[0].basis, '法法71①、防衛財確法21①');
+  assert.equal(m[0].tax, '法人税・地方法人税・防衛特別法人税');
   assert.equal(m[0].period, '2026年4月〜2027年3月期（2026年4月〜2026年9月分）');
 });
 
@@ -198,7 +200,7 @@ test('法人税の中間申告: 不要なら一覧に出ない', () => {
 
 test('法人税の中間申告: 延長特例があっても中間申告の期限は変わらない', () => {
   const { items } = run(corp({ year: 2026, fiscalEndMonth: 3, prevCorpTax: 1000000, corpTaxExtension: true }));
-  const m = find(items, (it) => it.tax === '法人税・地方法人税' && it.procedure.startsWith('中間'));
+  const m = find(items, (it) => it.tax.startsWith('法人税・地方法人税') && it.procedure.startsWith('中間'));
   assert.equal(m[0].dueDate, '2026-11-30');
 });
 
@@ -288,6 +290,8 @@ test('消費税の中間申告 年11回 + 延長特例: 開始後2か月分は�
     m.slice(0, 4).map((it) => it.statutoryDate),
     ['2026-08-31', '2026-08-31', '2026-08-31', '2026-09-30'],
   );
+  assert.equal(m[0].basis, '消法42①、消令63の2①');
+  assert.equal(m[2].basis, '消法42①');
 });
 
 // ---------------------------------------------------------------------------
@@ -445,4 +449,243 @@ test('祝日データ: 主要な祝日が入っている', () => {
   assert.equal(holidays.holidays['2026-01-01'], '元日');
   assert.equal(holidays.holidays['2026-05-06'], '休日');
   assert.equal(holidays.holidays['2026-09-22'], '休日');
+});
+
+// ---------------------------------------------------------------------------
+// 期間計算（民法143条）
+// ---------------------------------------------------------------------------
+
+test('期間計算: 月の初日から起算すれば月末、途中からなら応当日の前日（応当日がなければ月末）', () => {
+  assert.equal(engine.periodEnd('2026-04-01', 6), '2026-09-30');
+  assert.equal(engine.periodEnd('2026-04-15', 6), '2026-10-14');
+  assert.equal(engine.periodEnd('2026-08-31', 6), '2027-02-28'); // 2/31 はない → 2月末
+  assert.equal(engine.periodEnd('2027-08-30', 6), '2028-02-29'); // 2/30 はない → うるう年の2月末
+  assert.equal(engine.monthsAfter('2026-03-31', 2), '2026-05-31');
+  assert.equal(engine.monthsAfter('2026-03-20', 2), '2026-05-20');
+});
+
+// ---------------------------------------------------------------------------
+// 延長特例の延長月数（法法75の2①一・二）
+// ---------------------------------------------------------------------------
+
+test('延長特例 +4か月（会計監査人設置法人等）: 3月決算 → 9/30。消費税は+1か月まで', () => {
+  const { items } = run(
+    corp({ year: 2026, fiscalEndMonth: 3, corpTaxExtension: true, corpTaxExtensionMonths: 4, consumptionTaxExtension: true }),
+  );
+  const c = corpFinal(items).find((it) => it.period === '2025年4月〜2026年3月期');
+  assert.equal(c.statutoryDate, '2026-09-30');
+  assert.match(c.procedure, /\+4か月/);
+  assert.match(c.note, /法法75の2①一・二/);
+  // 消費税の延長は「末日の翌日から3月以内」で固定（消法45の2①）
+  assert.equal(consFinal(items)[0].statutoryDate, '2026-06-30');
+  // 法人住民税は法人税の延長後の期限に連動（地方税法53①）
+  const jumin = items.find((it) => it.tax.startsWith('法人住民税') && it.procedure.startsWith('確定'));
+  assert.equal(jumin.statutoryDate, '2026-09-30');
+});
+
+test('延長月数の入力チェック', () => {
+  assert.throws(() => run(corp({ corpTaxExtension: true, corpTaxExtensionMonths: 5 })), /延長月数/);
+});
+
+// ---------------------------------------------------------------------------
+// 法人住民税・法人事業税
+// ---------------------------------------------------------------------------
+
+function local(items, prefix, proc) {
+  return items.filter((it) => it.tax.startsWith(prefix) && it.procedure.startsWith(proc));
+}
+
+test('法人住民税・法人事業税: 3月決算 → 法人税と同じ5/31（休日なら翌平日・地方税法の休日規定）', () => {
+  const { items } = run(corp({ year: 2026, fiscalEndMonth: 3 }));
+  const [j] = local(items, '法人住民税', '確定');
+  assert.equal(j.statutoryDate, '2026-05-31');
+  assert.equal(j.dueDate, '2026-06-01');
+  assert.equal(j.statutoryBasis, '地方税法53①、321の8①');
+  assert.match(j.basis, /地方税法20の5②/);
+  const [b] = local(items, '法人事業税', '確定');
+  assert.equal(b.tax, '法人事業税・特別法人事業税');
+  assert.equal(b.dueDate, '2026-06-01');
+  assert.equal(b.statutoryBasis, '地方税法72の25①、特別法人事業税法9');
+});
+
+test('法人事業税: 法人税だけ延長特例 → 事業税は2か月のまま＋警告。知事の承認ありなら延長', () => {
+  const r1 = run(corp({ year: 2026, fiscalEndMonth: 3, corpTaxExtension: true }));
+  assert.equal(local(r1.items, '法人事業税', '確定')[0].statutoryDate, '2026-05-31');
+  assert.equal(local(r1.items, '法人住民税', '確定')[0].statutoryDate, '2026-06-30');
+  assert.ok(r1.warnings.some((w) => w.includes('72の25③')));
+  const r2 = run(corp({ year: 2026, fiscalEndMonth: 3, corpTaxExtension: true, enterpriseTaxExtension: true }));
+  const [b] = local(r2.items, '法人事業税', '確定');
+  assert.equal(b.statutoryDate, '2026-06-30');
+  assert.match(b.statutoryBasis, /72の25③/);
+});
+
+test('地方税の中間申告: 法人税の中間申告が必要なときだけ同じ期限で出る', () => {
+  const { items } = run(corp({ year: 2026, fiscalEndMonth: 3, prevCorpTax: 1000000 }));
+  assert.deepEqual(local(items, '法人住民税', '中間').map((it) => it.dueDate), ['2026-11-30']);
+  const [b] = local(items, '法人事業税', '中間');
+  assert.equal(b.dueDate, '2026-11-30');
+  assert.equal(b.statutoryBasis, '地方税法72の26①、特別法人事業税法9');
+  // 中間申告を要する法人の確定申告は72の28①
+  const fin = local(items, '法人事業税', '確定').find((it) => it.period === '2025年4月〜2026年3月期');
+  assert.equal(fin.statutoryBasis, '地方税法72の28①、特別法人事業税法9');
+  const none = run(corp({ year: 2026, fiscalEndMonth: 3, prevCorpTax: 100000 }));
+  assert.equal(local(none.items, '法人', '中間').length, 0);
+  assert.ok(none.warnings.some((w) => w.includes('72の26⑧')));
+});
+
+// ---------------------------------------------------------------------------
+// 防衛特別法人税・防衛特別所得税
+// ---------------------------------------------------------------------------
+
+test('防衛特別法人税: 2026年4月1日以後に開始する事業年度から税目に含める', () => {
+  const y2026 = corpFinal(run(corp({ year: 2026, fiscalEndMonth: 3 })).items);
+  assert.equal(y2026[0].tax, '法人税・地方法人税'); // 2025年4月〜2026年3月期
+  const y2027 = corpFinal(run(corp({ year: 2027, fiscalEndMonth: 3 })).items);
+  assert.equal(y2027[0].tax, '法人税・地方法人税・防衛特別法人税');
+  assert.equal(y2027[0].statutoryBasis, '法法74①、防衛財確法25①');
+  // 12月決算: 2026年1月開始の事業年度は対象外、2027年1月開始から対象
+  assert.equal(corpFinal(run(corp({ year: 2027, fiscalEndMonth: 12 })).items)[0].tax, '法人税・地方法人税');
+  assert.equal(corpFinal(run(corp({ year: 2028, fiscalEndMonth: 12 })).items)[0].tax, '法人税・地方法人税・防衛特別法人税');
+});
+
+test('防衛特別所得税: 2027年1月支払分以後の源泉所得税、令和9年分以後の所得税', () => {
+  const w = find(run(corp({ year: 2027 })).items, (it) => it.tax.startsWith('源泉'));
+  assert.equal(w[0].period, '2026年12月支払分');
+  assert.equal(w[0].tax, '源泉所得税・復興特別所得税');
+  assert.equal(w[1].period, '2027年1月支払分');
+  assert.equal(w[1].tax, '源泉所得税・防衛特別所得税・復興特別所得税');
+  assert.match(w[1].statutoryBasis, /防衛財確法5の26①/);
+  const sp = find(run(corp({ year: 2027, withholdingSpecial: true })).items, (it) => it.tax.startsWith('源泉'));
+  assert.deepEqual(sp.map((it) => it.tax), ['源泉所得税・復興特別所得税', '源泉所得税・防衛特別所得税・復興特別所得税']);
+
+  const ind2027 = run(individual({ year: 2027 })).items;
+  const final2026 = ind2027.find((it) => it.procedure === '確定申告・納付' && it.tax.startsWith('所得税'));
+  assert.equal(final2026.tax, '所得税・復興特別所得税'); // 令和8年分
+  const yotei = ind2027.find((it) => it.procedure === '予定納税（第1期）');
+  assert.equal(yotei.tax, '所得税・防衛特別所得税・復興特別所得税'); // 令和9年分
+  assert.equal(yotei.statutoryBasis, '所法104①、防衛財確法5の13①');
+  const final2027 = run(individual({ year: 2028 })).items.find(
+    (it) => it.procedure === '確定申告・納付' && it.tax.startsWith('所得税'),
+  );
+  assert.equal(final2027.tax, '所得税・防衛特別所得税・復興特別所得税');
+  assert.equal(final2027.statutoryBasis, '所法120①、防衛財確法5の14①');
+});
+
+// ---------------------------------------------------------------------------
+// 個人事業者の消費税の中間申告
+// ---------------------------------------------------------------------------
+
+test('個人の消費税 中間申告 年11回: 1〜3月分は5月末、4月分以後は2か月後の月末（措令46の2①）', () => {
+  const m = consInterims(run(individual({ year: 2026, prevConsumptionTax: 60000000 })).items).filter((it) =>
+    it.period.startsWith('2026年分'),
+  );
+  assert.deepEqual(
+    m.map((it) => it.statutoryDate),
+    ['2026-05-31', '2026-05-31', '2026-05-31', '2026-06-30', '2026-07-31', '2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30'],
+  );
+  assert.equal(m[0].basis.startsWith('消法42①、措令46の2①'), true);
+  assert.equal(m[0].dueDate, '2026-06-01'); // 5/31 は日曜
+  // 10月分は12/31 → 翌年1/4、11月分は翌年1/31 → 2/1
+  const next = consInterims(run(individual({ year: 2027, prevConsumptionTax: 60000000 })).items).filter((it) =>
+    it.period.startsWith('2026年分'),
+  );
+  assert.deepEqual(next.map((it) => it.dueDate), ['2027-01-04', '2027-02-01']);
+});
+
+test('個人の消費税 中間申告 年3回は 5/31・8/31・11/30、年1回は 8/31', () => {
+  const q = consInterims(run(individual({ year: 2025, prevConsumptionTax: 10000000 })).items);
+  assert.deepEqual(q.map((it) => it.statutoryDate), ['2025-05-31', '2025-08-31', '2025-11-30']);
+  assert.deepEqual(q.map((it) => it.dueDate), ['2025-06-02', '2025-09-01', '2025-12-01']);
+  const h = consInterims(run(individual({ year: 2025, prevConsumptionTax: 1000000 })).items);
+  assert.deepEqual(h.map((it) => [it.statutoryDate, it.period]), [['2025-08-31', '2025年分（2025年1月〜2025年6月分）']]);
+});
+
+test('個人の消費税 中間申告: 開業年は対象外、48万円以下は不要', () => {
+  assert.equal(consInterims(run(individual({ year: 2026, prevConsumptionTax: 10000000, businessStartYear: 2026 })).items).length, 0);
+  const r = run(individual({ year: 2026, prevConsumptionTax: 480000 }));
+  assert.equal(consInterims(r.items).length, 0);
+  assert.ok(r.warnings.some((w) => w.includes('中間申告は不要')));
+});
+
+// ---------------------------------------------------------------------------
+// 設立初年度・決算期変更
+// ---------------------------------------------------------------------------
+
+test('設立初年度: 2026/7/15設立・3月決算 → 初年度は 2026/7/15〜2027/3/31、中間申告なし', () => {
+  const input = corp({
+    year: 2026,
+    fiscalEndMonth: 3,
+    establishedDate: '2026-07-15',
+    prevCorpTax: 5000000,
+    prevConsumptionTax: 60000000,
+  });
+  const r = run(input);
+  // 2026年中に期限が来るのは源泉所得税などだけ（法人税の確定・中間はない）
+  assert.equal(corpFinal(r.items).length, 0);
+  assert.equal(find(r.items, (it) => it.procedure.startsWith('中間')).length, 0);
+  assert.ok(r.warnings.some((w) => w.includes('設立後最初の事業年度')));
+  const y2027 = run({ ...input, year: 2027 });
+  const c = corpFinal(y2027.items);
+  assert.equal(c[0].period, '2026年7月15日〜2027年3月31日期');
+  assert.equal(c[0].statutoryDate, '2027-05-31');
+  // 第2期（2027/4〜2028/3）は中間申告あり。前期の月数は9か月（7/15〜3/31 → 端数切上げ）
+  const fy = engine.buildFiscalYears(input, 2026, 2028);
+  assert.deepEqual(fy.map((f) => [f.start, f.end, f.months, f.isFirst]), [
+    ['2026-07-15', '2027-03-31', 9, true],
+    ['2027-04-01', '2028-03-31', 12, false],
+  ]);
+  assert.equal(fy[1].prevMonths, 9);
+  const interim = find(y2027.items, (it) => it.tax.startsWith('法人税') && it.procedure.startsWith('中間'));
+  assert.equal(interim[0].statutoryDate, '2027-11-30');
+  assert.match(interim[0].note, /×6\/9/);
+});
+
+test('設立初年度が6か月以下でも中間申告はない／月の途中の設立日でも消費税・法人税の期限は事業年度末から計算', () => {
+  const r = run(corp({ year: 2027, fiscalEndMonth: 12, establishedDate: '2026-10-01', prevConsumptionTax: 10000000 }));
+  const c = corpFinal(r.items);
+  assert.equal(c[0].period, '2026年10月〜2026年12月期');
+  assert.equal(c[0].statutoryDate, '2027-02-28');
+});
+
+test('決算期変更: 3月決算 → 12月決算（変更後最初の決算日 2026/12/31）', () => {
+  const input = corp({
+    year: 2027,
+    fiscalEndMonth: 3,
+    fiscalChange: { newEndMonth: 12, firstNewEnd: '2026-12-31' },
+    prevCorpTax: 1000000,
+  });
+  const fy = engine.buildFiscalYears(input, 2025, 2028);
+  assert.deepEqual(fy.map((f) => [f.start, f.end, f.months]), [
+    ['2024-04-01', '2025-03-31', 12],
+    ['2025-04-01', '2026-03-31', 12],
+    ['2026-04-01', '2026-12-31', 9],
+    ['2027-01-01', '2027-12-31', 12],
+    ['2028-01-01', '2028-12-31', 12],
+  ]);
+  const { items, warnings } = run(input);
+  // 変更年度（9か月）の確定申告は 2027/2/28 → 3/1(月)
+  const c = corpFinal(items).find((it) => it.period === '2026年4月〜2026年12月期');
+  assert.equal(c.dueDate, '2027-03-01');
+  // 2027年1月開始の事業年度の中間申告は 8/31、前期9か月で判定（1,000,000×6/9）
+  const m = find(items, (it) => it.tax.startsWith('法人税') && it.procedure.startsWith('中間'));
+  assert.deepEqual(m.map((it) => it.statutoryDate), ['2027-08-31']);
+  assert.match(m[0].note, /×6\/9/);
+  assert.ok(warnings.some((w) => w.includes('9か月の事業年度')));
+});
+
+test('決算期変更の入力チェック', () => {
+  assert.throws(() => run(corp({ fiscalChange: { newEndMonth: 12, firstNewEnd: '2026-12-30' } })), /月末/);
+  assert.throws(() => run(corp({ fiscalChange: { newEndMonth: 9, firstNewEnd: '2026-12-31' } })), /一致しません/);
+  assert.throws(() => run(corp({ establishedDate: '2026-02-30' })), /設立日/);
+});
+
+test('消費税の中間申告: 9か月の事業年度で年3回 → 2回（最後の3か月は確定申告）', () => {
+  const input = corp({
+    year: 2026,
+    fiscalEndMonth: 3,
+    fiscalChange: { newEndMonth: 12, firstNewEnd: '2026-12-31' },
+    prevConsumptionTax: 10000000,
+  });
+  const m = consInterims(run(input).items).filter((it) => it.period.startsWith('2026年4月〜2026年12月期'));
+  assert.deepEqual(m.map((it) => it.statutoryDate), ['2026-08-31', '2026-11-30']);
 });

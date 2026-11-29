@@ -13,14 +13,18 @@
   var lastInput = null;
 
   // 決算月の選択肢
-  var monthSelect = document.getElementById('fiscalEndMonth');
-  for (var m = 1; m <= 12; m++) {
-    var opt = document.createElement('option');
-    opt.value = String(m);
-    opt.textContent = m + '月';
-    if (m === 3) opt.selected = true;
-    monthSelect.appendChild(opt);
-  }
+  ['fiscalEndMonth', 'newEndMonth'].forEach(function (id) {
+    var select = document.getElementById(id);
+    for (var m = 1; m <= 12; m++) {
+      var opt = document.createElement('option');
+      opt.value = String(m);
+      opt.textContent = m + '月';
+      if (m === (id === 'fiscalEndMonth' ? 3 : 12)) opt.selected = true;
+      select.appendChild(opt);
+    }
+  });
+  var indFields = document.getElementById('indFields');
+  var fiscalChangeFields = document.getElementById('fiscalChangeFields');
 
   form.year.value = String(new Date().getFullYear());
   document.getElementById('holidayRange').textContent =
@@ -34,6 +38,9 @@
 
   function updateVisibility() {
     corpFields.hidden = entityType() !== 'corporation';
+    indFields.hidden = entityType() !== 'individual';
+    fiscalChangeFields.hidden = !form.hasFiscalChange.checked;
+    form.corpTaxExtensionMonths.disabled = !form.corpTaxExtension.checked;
   }
 
   // 「1,200,000」「１２０万」などは受け付けず、半角・全角の数字とカンマだけを許可する
@@ -62,6 +69,17 @@
       input.consumptionTaxExtension = form.consumptionTaxExtension.checked;
       input.prevCorpTax = parseAmount(form.prevCorpTax.value, '前期の法人税額', errors);
       input.prevConsumptionTax = parseAmount(form.prevConsumptionTax.value, '前期の消費税額', errors);
+      if (input.corpTaxExtension) input.corpTaxExtensionMonths = Number(form.corpTaxExtensionMonths.value);
+      input.enterpriseTaxExtension = form.enterpriseTaxExtension.checked;
+      if (form.prevFiscalMonths.value !== '') input.prevFiscalMonths = Number(form.prevFiscalMonths.value);
+      if (form.establishedDate.value) input.establishedDate = form.establishedDate.value;
+      if (form.hasFiscalChange.checked) {
+        if (!form.firstNewEnd.value) errors.push('変更後最初の決算日を入力してください。');
+        else input.fiscalChange = { newEndMonth: Number(form.newEndMonth.value), firstNewEnd: form.firstNewEnd.value };
+      }
+    } else {
+      input.prevConsumptionTax = parseAmount(form.indPrevConsumptionTax.value, '前年の消費税額', errors);
+      if (form.businessStartYear.value !== '') input.businessStartYear = Number(form.businessStartYear.value);
     }
     return { input: input, errors: errors.concat(engine.validate(input)) };
   }
@@ -81,7 +99,9 @@
 
   function render(input, result) {
     var title = input.year + '年の期限一覧（' +
-      (input.entityType === 'corporation' ? input.fiscalEndMonth + '月決算法人' : '個人') + '・' +
+      (input.entityType === 'corporation'
+        ? input.fiscalEndMonth + '月決算法人' + (input.fiscalChange ? '→' + input.fiscalChange.newEndMonth + '月決算に変更' : '')
+        : '個人') + '・' +
       result.items.length + '件）';
     document.getElementById('resultTitle').textContent = title;
 
@@ -141,7 +161,7 @@
   });
 
   form.addEventListener('change', function (e) {
-    if (e.target.name === 'entityType') updateVisibility();
+    updateVisibility();
     // 入力を変えたら古い結果のCSVを書き出さないようにする
     csvButton.disabled = true;
   });

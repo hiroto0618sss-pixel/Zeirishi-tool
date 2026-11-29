@@ -33,17 +33,52 @@
         </div>
       </fieldset>
 
+      <fieldset id="indFields" hidden>
+        <legend>個人の情報</legend>
+        <div class="row">
+          <label class="label" for="indPrevConsumptionTax">前年の消費税額</label>
+          <input id="indPrevConsumptionTax" name="indPrevConsumptionTax" type="text" inputmode="numeric" placeholder="例: 3,000,000" class="num">
+          <span class="unit">円</span>
+          <span class="hint">確定消費税額の国税分。中間申告の回数を判定します（空欄なら判定しません）。</span>
+        </div>
+        <div class="row">
+          <label class="label" for="businessStartYear">開業年</label>
+          <input id="businessStartYear" name="businessStartYear" type="number" min="1900" max="2999" step="1" class="num-short">
+          <span class="hint">開業した年分は消費税の中間申告がありません（任意）。</span>
+        </div>
+      </fieldset>
+
       <fieldset id="corpFields">
         <legend>法人の情報</legend>
         <div class="row">
           <label class="label" for="fiscalEndMonth">決算月</label>
           <select id="fiscalEndMonth" name="fiscalEndMonth"></select>
-          <span class="hint">事業年度は12か月・月末決算として計算します。</span>
+          <span class="hint">月末決算として計算します。</span>
+        </div>
+        <div class="row">
+          <label class="label" for="establishedDate">設立日</label>
+          <input id="establishedDate" name="establishedDate" type="date">
+          <span class="hint">設立後最初の事業年度を計算するときに入力（任意）。初年度は中間申告がありません。</span>
+        </div>
+        <div class="row">
+          <span class="label">決算期変更</span>
+          <label class="choice"><input type="checkbox" name="hasFiscalChange"> あり</label>
+          <span id="fiscalChangeFields" hidden>
+            変更後の決算月 <select id="newEndMonth" name="newEndMonth"></select>
+            変更後最初の決算日 <input id="firstNewEnd" name="firstNewEnd" type="date">
+          </span>
         </div>
         <div class="row">
           <span class="label">申告期限の延長特例</span>
           <label class="choice"><input type="checkbox" name="corpTaxExtension"> 法人税</label>
-          <label class="choice"><input type="checkbox" name="consumptionTaxExtension"> 消費税</label>
+          <select id="corpTaxExtensionMonths" name="corpTaxExtensionMonths" aria-label="法人税の延長月数">
+            <option value="1">+1か月</option>
+            <option value="2">+2か月</option>
+            <option value="3">+3か月</option>
+            <option value="4">+4か月</option>
+          </select>
+          <label class="choice"><input type="checkbox" name="consumptionTaxExtension"> 消費税（+1か月）</label>
+          <label class="choice"><input type="checkbox" name="enterpriseTaxExtension"> 法人事業税（知事の承認）</label>
         </div>
         <div class="row">
           <label class="label" for="prevCorpTax">前期の法人税額</label>
@@ -56,6 +91,12 @@
           <input id="prevConsumptionTax" name="prevConsumptionTax" type="text" inputmode="numeric" placeholder="例: 3,000,000" class="num">
           <span class="unit">円</span>
           <span class="hint">確定消費税額の国税分（地方消費税を含まない額）。中間申告の回数を判定します。</span>
+        </div>
+        <div class="row">
+          <label class="label" for="prevFiscalMonths">前期の月数</label>
+          <input id="prevFiscalMonths" name="prevFiscalMonths" type="number" min="1" max="12" step="1" class="num-short">
+          <span class="unit">か月</span>
+          <span class="hint">空欄なら事業年度から自動で判定（通常12か月）。</span>
         </div>
       </fieldset>
 
@@ -93,7 +134,7 @@
     <section class="panel notice">
       <h2>ご利用にあたって</h2>
       <ul>
-        <li>このツールは期限の目安を示すものです。個別の事情（設立初年度、決算期変更、課税期間の特例、災害による期限延長など）は反映していません。</li>
+        <li>このツールは期限の目安を示すものです。課税期間の特例、通算法人、災害による期限延長などの個別の事情は反映していません。</li>
         <li>入力した内容はこのブラウザの中だけで計算に使い、どこにも送信・保存しません。</li>
         <li>祝日データ: 内閣府「国民の祝日について」の公表データ（<span id="holidayRange"></span>）。</li>
       </ul>
