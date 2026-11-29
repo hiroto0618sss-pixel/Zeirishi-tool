@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>源泉徴収・年末調整</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-nav"><a href="index.html">← ツール一覧</a></nav>
+    <h1>源泉徴収・年末調整</h1>
+    <p class="lead">給与の源泉徴収税額（月額表）と、年末調整の年税額・過不足額を計算します。</p>
+  </header>
+
+  <main>
+    <form id="mForm" class="panel" novalidate>
+      <h2>給与の源泉徴収税額（月額表）</h2>
+      <div class="row">
+        <label class="label" for="mYear">税額表</label>
+        <select id="mYear" name="year"></select>
+        <span class="hint" id="mTitle"></span>
+      </div>
+      <div class="row">
+        <label class="label" for="mAmount">社会保険料等控除後の給与等の金額</label>
+        <input id="mAmount" name="amount" inputmode="numeric" class="num" placeholder="例: 300,000"><span class="unit">円</span>
+      </div>
+      <div class="row">
+        <span class="label">欄</span>
+        <label class="choice"><input type="radio" name="column" value="kou" checked> 甲欄（扶養控除等申告書あり）</label>
+        <label class="choice"><input type="radio" name="column" value="otsu"> 乙欄</label>
+        <label class="label" for="mDeps">扶養親族等の数</label>
+        <input id="mDeps" name="dependents" type="number" min="0" max="20" value="0" class="num-short"><span class="unit">人</span>
+      </div>
+      <div class="actions"><button type="submit" class="primary">税額を求める</button></div>
+      <p id="mResult" class="result-line" aria-live="polite"></p>
+      <p id="mErrors" class="errors" role="alert" hidden></p>
+    </form>
+
+    <form id="nForm" class="panel" novalidate>
+      <h2>年末調整（<span id="nYearLabel"></span>）</h2>
+      <fieldset>
+        <legend>給与と徴収済みの税額</legend>
+        <div class="row"><label class="label" for="salary">給与・賞与の総額</label><input id="salary" name="salary" inputmode="numeric" class="num"><span class="unit">円</span></div>
+        <div class="row"><label class="label" for="withheld">徴収済みの税額</label><input id="withheld" name="withheld" inputmode="numeric" class="num"><span class="unit">円（所得税及び復興特別所得税）</span></div>
+        <div class="row"><label class="label" for="otherIncome">給与以外の所得の見積額</label><input id="otherIncome" name="otherIncome" inputmode="numeric" class="num"><span class="unit">円</span><span class="hint">合計所得金額の判定（基礎控除・配偶者控除など）にだけ使います。</span></div>
+        <div class="row"><label class="choice"><input type="checkbox" name="incomeAdjustment"> 所得金額調整控除の要件に当たる（給与850万円超で、23歳未満の扶養親族・特別障害者がいる等）</label></div>
+      </fieldset>
+      <fieldset>
+        <legend>保険料等</legend>
+        <div class="row"><label class="label" for="socialInsurance">社会保険料等</label><input id="socialInsurance" name="socialInsurance" inputmode="numeric" class="num"><span class="unit">円</span></div>
+        <div class="row"><label class="label" for="smallBusinessMutualAid">小規模企業共済等掛金</label><input id="smallBusinessMutualAid" name="smallBusinessMutualAid" inputmode="numeric" class="num"><span class="unit">円</span></div>
+        <div class="row"><label class="label" for="lifeInsuranceDeduction">生命保険料控除額</label><input id="lifeInsuranceDeduction" name="lifeInsuranceDeduction" inputmode="numeric" class="num"><span class="unit">円（申告書で計算した額。上限12万円）</span></div>
+        <div class="row"><label class="label" for="earthquakeInsuranceDeduction">地震保険料控除額</label><input id="earthquakeInsuranceDeduction" name="earthquakeInsuranceDeduction" inputmode="numeric" class="num"><span class="unit">円（上限5万円）</span></div>
+      </fieldset>
+      <fieldset>
+        <legend>配偶者・扶養親族など</legend>
+        <div class="row">
+          <label class="choice"><input type="checkbox" name="spouseHas"> 配偶者あり</label>
+          <label class="label" for="spouseIncome">配偶者の合計所得金額</label><input id="spouseIncome" name="spouseIncome" inputmode="numeric" class="num"><span class="unit">円</span>
+          <label class="choice"><input type="checkbox" name="spouseElderly"> 70歳以上</label>
+        </div>
+        <div class="row">
+          <span class="label">控除対象扶養親族</span>
+          一般 <input name="depGeneral" type="number" min="0" value="0" class="num-short" aria-label="一般">
+          特定（19〜22歳） <input name="depSpecific" type="number" min="0" value="0" class="num-short" aria-label="特定扶養親族">
+          老人 <input name="depElderly" type="number" min="0" value="0" class="num-short" aria-label="老人扶養親族">
+          同居老親等 <input name="depParent" type="number" min="0" value="0" class="num-short" aria-label="同居老親等">
+        </div>
+        <div class="row"><label class="label" for="specificRelatives">特定親族の合計所得金額</label><input id="specificRelatives" name="specificRelatives" class="wide" placeholder="例: 1,000,000（複数ならカンマなしで空白区切り: 900000 1100000）"></div>
+        <div class="row">
+          <span class="label">障害者</span>
+          本人 <select name="disSelf" aria-label="本人の障害"><option value="none">なし</option><option value="general">障害者</option><option value="special">特別障害者</option></select>
+          配偶者・扶養: 障害者 <input name="disGeneral" type="number" min="0" value="0" class="num-short" aria-label="障害者の人数">
+          特別障害者 <input name="disSpecial" type="number" min="0" value="0" class="num-short" aria-label="特別障害者の人数">
+          同居特別障害者 <input name="disCohab" type="number" min="0" value="0" class="num-short" aria-label="同居特別障害者の人数">
+        </div>
+        <div class="row">
+          <label class="choice"><input type="checkbox" name="widow"> 寡婦</label>
+          <label class="choice"><input type="checkbox" name="singleParent"> ひとり親</label>
+          <label class="choice"><input type="checkbox" name="workingStudent"> 勤労学生</label>
+        </div>
+        <div class="row"><label class="label" for="housingLoanCredit">住宅借入金等特別控除額</label><input id="housingLoanCredit" name="housingLoanCredit" inputmode="numeric" class="num"><span class="unit">円</span></div>
+      </fieldset>
+      <div class="actions"><button type="submit" class="primary">年末調整を計算</button></div>
+      <p id="nErrors" class="errors" role="alert" hidden></p>
+      <div id="nResult" hidden>
+        <p id="nSummary" class="result-line"></p>
+        <div class="table-wrap"><table><thead><tr><th scope="col">項目</th><th scope="col">金額</th><th scope="col">根拠</th></tr></thead><tbody id="nRows"></tbody></table></div>
+        <ul id="nWarnings" class="warnings"></ul>
+      </div>
+    </form>
+
+    <section class="panel notice">
+      <h2>ご利用にあたって</h2>
+      <ul>
+        <li>月額表は国税庁「給与所得の源泉徴収税額表」の月額表（財務省告示の表。所得税及び復興特別所得税の合計額）をPDFから取り込んだものです（<span id="sources"></span>）。日額表・賞与の算出率表は未対応です。</li>
+        <li>年末調整は令和8年分（令和8年12月1日施行の改正後の基礎控除・給与所得控除。所得税法・租税特別措置法の条文から取り込み）で計算します。生命保険料控除額・地震保険料控除額・住宅借入金等特別控除額は、各申告書で計算した後の金額を入力してください。</li>
+        <li>入力した内容はこのブラウザの中だけで計算に使い、どこにも送信・保存しません。</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="data/payroll-data.js"></script>
+  <script src="src/withholding.js"></script>
+  <script src="src/nenmatsu.js"></script>
+  <script src="payroll-app.js"></script>
+</body>
+</html>

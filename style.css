@@ -158,3 +158,6 @@ code { font-size: 0.9em; }
 .nowrap { white-space: nowrap; }
 tr.urgent td { background: var(--warn-bg); }
 tr.passed { opacity: 0.55; }
+.result-line { font-size: 1.1rem; font-weight: 700; }
+td.num-cell { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.sub td { color: var(--muted); font-size: 0.9rem; }

@@ -1,0 +1,107 @@
+{
+  "year": 2026,
+  "title": "令和8年分 年末調整の計算パラメータ",
+  "checkedAt": "2026-11-29",
+  "lawVersions": {
+    "所得税法": "340AC0000000033_20261201_508AC0000000012（2026-12-01施行。令和8年法律第12号による改正後）",
+    "租税特別措置法": "332AC0000000026_20261201_508AC0000000012（2026-12-01施行）"
+  },
+  "kyuyoTable": "kyuyo-table-2026-12-01.json",
+  "salaryDeductionSpecial": {
+    "basis": "措法29の4①②④（令和8年・令和9年の給与所得控除の最低控除額等の特例）",
+    "from": 691000,
+    "to": 2200000,
+    "rules": [
+      { "from": 691000, "to": 741000, "income": 0 },
+      { "from": 741000, "to": 2191000, "sub": 740000 },
+      { "from": 2191000, "to": 2193000, "income": 1451000 },
+      { "from": 2193000, "to": 2196000, "income": 1453000 },
+      { "from": 2196000, "to": 2200000, "income": 1456000 }
+    ]
+  },
+  "nenchoMaxSalary": { "amount": 20000000, "basis": "所法190（給与等の金額が2,000万円を超える人は年末調整の対象外）" },
+  "incomeAdjustment": {
+    "basis": "措法41の3の11①",
+    "over": 8500000,
+    "cap": 10000000,
+    "ratePercent": 10
+  },
+  "basicDeduction": {
+    "basis": "所法86①、措法41の16の2①一",
+    "tiers": [
+      { "upTo": 4890000, "amount": 1040000, "note": "62万円＋42万円（措法41の16の2①一イ）" },
+      { "upTo": 6550000, "amount": 670000, "note": "62万円＋5万円（措法41の16の2①一ロ）" },
+      { "upTo": 23500000, "amount": 620000 },
+      { "upTo": 24000000, "amount": 480000 },
+      { "upTo": 24500000, "amount": 320000 },
+      { "upTo": 25000000, "amount": 160000 }
+    ]
+  },
+  "spouse": {
+    "basis": "所法2①33・33の2・33の3、83①、83の2①",
+    "sameLivelihoodMaxIncome": 620000,
+    "earnerMaxIncome": 10000000,
+    "deduction": [
+      { "earnerUpTo": 9000000, "general": 380000, "elderly": 480000 },
+      { "earnerUpTo": 9500000, "general": 260000, "elderly": 320000 },
+      { "earnerUpTo": 10000000, "general": 130000, "elderly": 160000 }
+    ],
+    "special": {
+      "fullUpTo": 950000,
+      "fullAmount": 380000,
+      "stepUpTo": 1300000,
+      "stepBase": 930001,
+      "step": 50000,
+      "stepOffset": 30000,
+      "lastUpTo": 1330000,
+      "lastAmount": 30000,
+      "ratioByEarner": [
+        { "earnerUpTo": 9000000, "num": 3, "den": 3 },
+        { "earnerUpTo": 9500000, "num": 2, "den": 3 },
+        { "earnerUpTo": 10000000, "num": 1, "den": 3 }
+      ],
+      "roundUpTo": 10000
+    }
+  },
+  "dependents": {
+    "basis": "所法2①34〜34の4、84①、措法41の16①",
+    "maxIncome": 620000,
+    "general": 380000,
+    "specific": 630000,
+    "elderly": 480000,
+    "elderlyCohabitingParentAdd": 100000
+  },
+  "specificRelative": {
+    "basis": "所法84の2①",
+    "minIncomeExclusive": 620000,
+    "fullUpTo": 850000,
+    "fullAmount": 630000,
+    "stepUpTo": 1150000,
+    "stepBase": 840001,
+    "multiplier": 2,
+    "step": 100000,
+    "stepOffset": 80000,
+    "tiers": [
+      { "upTo": 1200000, "amount": 60000 },
+      { "upTo": 1230000, "amount": 30000 }
+    ]
+  },
+  "disability": { "basis": "所法79①②③", "general": 270000, "special": 400000, "cohabitingSpecial": 750000 },
+  "widow": { "basis": "所法2①30、80", "amount": 270000, "maxIncome": 5000000 },
+  "singleParent": { "basis": "所法2①31、81", "amount": 350000, "maxIncome": 5000000 },
+  "workingStudent": { "basis": "所法2①32、82", "amount": 270000, "maxIncome": 890000 },
+  "taxRates": {
+    "basis": "所法89①",
+    "brackets": [
+      { "upTo": 1950000, "percent": 5 },
+      { "upTo": 3300000, "percent": 10 },
+      { "upTo": 6950000, "percent": 20 },
+      { "upTo": 9000000, "percent": 23 },
+      { "upTo": 18000000, "percent": 33 },
+      { "upTo": 40000000, "percent": 40 },
+      { "upTo": null, "percent": 45 }
+    ]
+  },
+  "reconstruction": { "basis": "復興財確法13、30①二（年調年税額は所得税額×102.1%、100円未満切捨て）", "percent": 2.1 },
+  "rounding": { "taxableIncome": 1000, "annualTax": 100, "basis": "通法118①（課税所得の1,000円未満切捨て）、復興財確法30①二（年調年税額の100円未満切捨て）" }
+}
