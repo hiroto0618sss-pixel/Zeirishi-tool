@@ -156,3 +156,5 @@ tr.clickable:hover, tr.clickable:focus { background: var(--warn-bg); }
 tr.inactive { opacity: 0.55; }
 code { font-size: 0.9em; }
 .nowrap { white-space: nowrap; }
+tr.urgent td { background: var(--warn-bg); }
+tr.passed { opacity: 0.55; }
