@@ -3,147 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>税務期限エンジン</title>
+  <title>税理士業務ツール</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="site-header">
-    <nav class="site-nav"><a href="filings.html">届出期限チェッカー</a></nav>
-    <h1>税務期限エンジン</h1>
-    <p class="lead">顧問先の基本情報から、対象年（1月1日〜12月31日）に期限が来る申告・納付の一覧を作ります。</p>
+    <h1>税理士業務ツール</h1>
+    <p class="lead">期限・届出・顧問先・源泉徴収・報酬見積もりの業務ツール集です。すべてブラウザの中だけで動き、入力したデータを外部へ送信しません。</p>
   </header>
 
   <main>
-    <form id="form" class="panel" novalidate>
-      <fieldset>
-        <legend>基本情報</legend>
-        <div class="row">
-          <span class="label">区分</span>
-          <label class="choice"><input type="radio" name="entityType" value="corporation" checked> 法人</label>
-          <label class="choice"><input type="radio" name="entityType" value="individual"> 個人</label>
-        </div>
-        <div class="row">
-          <label class="label" for="year">対象年</label>
-          <input id="year" name="year" type="number" min="1955" max="2999" step="1" required class="num-short">
-          <span class="hint" id="yearHint"></span>
-        </div>
-        <div class="row">
-          <span class="label">源泉所得税</span>
-          <label class="choice"><input type="checkbox" name="withholdingSpecial"> 納期の特例の承認あり</label>
-        </div>
-      </fieldset>
-
-      <fieldset id="indFields" hidden>
-        <legend>個人の情報</legend>
-        <div class="row">
-          <label class="label" for="indPrevConsumptionTax">前年の消費税額</label>
-          <input id="indPrevConsumptionTax" name="indPrevConsumptionTax" type="text" inputmode="numeric" placeholder="例: 3,000,000" class="num">
-          <span class="unit">円</span>
-          <span class="hint">確定消費税額の国税分。中間申告の回数を判定します（空欄なら判定しません）。</span>
-        </div>
-        <div class="row">
-          <label class="label" for="businessStartYear">開業年</label>
-          <input id="businessStartYear" name="businessStartYear" type="number" min="1900" max="2999" step="1" class="num-short">
-          <span class="hint">開業した年分は消費税の中間申告がありません（任意）。</span>
-        </div>
-      </fieldset>
-
-      <fieldset id="corpFields">
-        <legend>法人の情報</legend>
-        <div class="row">
-          <label class="label" for="fiscalEndMonth">決算月</label>
-          <select id="fiscalEndMonth" name="fiscalEndMonth"></select>
-          <span class="hint">月末決算として計算します。</span>
-        </div>
-        <div class="row">
-          <label class="label" for="establishedDate">設立日</label>
-          <input id="establishedDate" name="establishedDate" type="date">
-          <span class="hint">設立後最初の事業年度を計算するときに入力（任意）。初年度は中間申告がありません。</span>
-        </div>
-        <div class="row">
-          <span class="label">決算期変更</span>
-          <label class="choice"><input type="checkbox" name="hasFiscalChange"> あり</label>
-          <span id="fiscalChangeFields" hidden>
-            変更後の決算月 <select id="newEndMonth" name="newEndMonth"></select>
-            変更後最初の決算日 <input id="firstNewEnd" name="firstNewEnd" type="date">
-          </span>
-        </div>
-        <div class="row">
-          <span class="label">申告期限の延長特例</span>
-          <label class="choice"><input type="checkbox" name="corpTaxExtension"> 法人税</label>
-          <select id="corpTaxExtensionMonths" name="corpTaxExtensionMonths" aria-label="法人税の延長月数">
-            <option value="1">+1か月</option>
-            <option value="2">+2か月</option>
-            <option value="3">+3か月</option>
-            <option value="4">+4か月</option>
-          </select>
-          <label class="choice"><input type="checkbox" name="consumptionTaxExtension"> 消費税（+1か月）</label>
-          <label class="choice"><input type="checkbox" name="enterpriseTaxExtension"> 法人事業税（知事の承認）</label>
-        </div>
-        <div class="row">
-          <label class="label" for="prevCorpTax">前期の法人税額</label>
-          <input id="prevCorpTax" name="prevCorpTax" type="text" inputmode="numeric" placeholder="例: 1,200,000" class="num">
-          <span class="unit">円</span>
-          <span class="hint">中間申告の要否を判定します（空欄なら判定しません）。</span>
-        </div>
-        <div class="row">
-          <label class="label" for="prevConsumptionTax">前期の消費税額</label>
-          <input id="prevConsumptionTax" name="prevConsumptionTax" type="text" inputmode="numeric" placeholder="例: 3,000,000" class="num">
-          <span class="unit">円</span>
-          <span class="hint">確定消費税額の国税分（地方消費税を含まない額）。中間申告の回数を判定します。</span>
-        </div>
-        <div class="row">
-          <label class="label" for="prevFiscalMonths">前期の月数</label>
-          <input id="prevFiscalMonths" name="prevFiscalMonths" type="number" min="1" max="12" step="1" class="num-short">
-          <span class="unit">か月</span>
-          <span class="hint">空欄なら事業年度から自動で判定（通常12か月）。</span>
-        </div>
-      </fieldset>
-
-      <div class="actions">
-        <button type="submit" class="primary">期限を計算</button>
-        <button type="button" id="csvButton" disabled>CSVで書き出す</button>
-      </div>
-      <p id="errors" class="errors" role="alert" hidden></p>
-    </form>
-
-    <section id="result" class="panel" hidden>
-      <h2 id="resultTitle"></h2>
-      <ul id="warnings" class="warnings"></ul>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">期限日</th>
-              <th scope="col">税目</th>
-              <th scope="col">手続</th>
-              <th scope="col">対象期間</th>
-              <th scope="col">根拠条文</th>
-              <th scope="col">備考</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <p class="footnote">
-        期限が土日・祝日・年末年始（12/29〜1/3）に当たる場合は、翌日以後で最初の平日にずらしています（国税: 通法10②、地方税: 地方税法20の5②）。
-        ずらした期限には法定の期限を併記しています。
-      </p>
+    <section class="tool-grid" aria-label="ツール一覧">
+      <a class="panel tool-card" href="dashboard.html">
+        <h2>期限ダッシュボード</h2>
+        <p>顧問先台帳の全顧問先について、今月・来月の申告・納付と届出の期限、期限が近いものを一覧にします。</p>
+      </a>
+      <a class="panel tool-card" href="clients.html">
+        <h2>顧問先台帳</h2>
+        <p>区分・決算月・延長特例・届出の状況・担当・報酬・メモを登録。JSON/CSVで書き出し・読み込み。</p>
+      </a>
+      <a class="panel tool-card" href="deadlines.html">
+        <h2>税務期限エンジン</h2>
+        <p>1社（1人）について、対象年に期限が来る申告・納付の一覧を根拠条文つきで作ります。設立初年度・決算期変更にも対応。</p>
+      </a>
+      <a class="panel tool-card" href="filings.html">
+        <h2>届出期限チェッカー</h2>
+        <p>設立・開業時と事業年度ごとの主な届出の提出期限と「いつから効くか」を根拠条文つきで確認します。</p>
+      </a>
+      <a class="panel tool-card" href="payroll.html">
+        <h2>源泉徴収・年末調整</h2>
+        <p>月額表（令和8年分・令和9年分）の源泉徴収税額と、令和8年分の年末調整の年税額・過不足額を計算します。</p>
+      </a>
+      <a class="panel tool-card" href="estimate.html">
+        <h2>報酬見積もり</h2>
+        <p>料金表（設定ファイル）と顧問先の規模・業務の内容から、見積書の下書きを作ります。</p>
+      </a>
     </section>
 
     <section class="panel notice">
       <h2>ご利用にあたって</h2>
       <ul>
-        <li>このツールは期限の目安を示すものです。課税期間の特例、通算法人、災害による期限延長などの個別の事情は反映していません。</li>
-        <li>入力した内容はこのブラウザの中だけで計算に使い、どこにも送信・保存しません。</li>
-        <li>祝日データ: 内閣府「国民の祝日について」の公表データ（<span id="holidayRange"></span>）。</li>
+        <li>計算結果は目安です。根拠条文・確認日・未確認の点は各ツールの画面と README に記載しています。</li>
+        <li>顧問先台帳などのデータは、このブラウザの localStorage にだけ保存されます。こまめに書き出してバックアップしてください。</li>
+        <li>このリポジトリは公開されています。実在の顧問先のデータをリポジトリに置かないでください（書き出しファイルは <code>*.local.json</code> などの名前で、<code>.gitignore</code> 済みです）。</li>
       </ul>
     </section>
   </main>
-
-  <script src="data/holidays.js"></script>
-  <script src="src/deadlines.js"></script>
-  <script src="app.js"></script>
 </body>
 </html>

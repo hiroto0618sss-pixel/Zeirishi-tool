@@ -170,3 +170,8 @@ tr.sub td { color: var(--muted); font-size: 0.9rem; }
   body { background: #fff; color: #000; padding: 0; }
   .panel { border: none; box-shadow: none; }
 }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin: 16px 0; }
+.tool-card { display: block; color: inherit; text-decoration: none; margin: 0; }
+.tool-card:hover, .tool-card:focus { border-color: var(--accent); }
+.tool-card h2 { color: var(--accent); margin-top: 0; }
+#sources, .footnote, .note { overflow-wrap: anywhere; }
