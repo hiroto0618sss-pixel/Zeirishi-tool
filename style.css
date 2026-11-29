@@ -74,7 +74,7 @@ legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .hint { color: var(--muted); font-size: 0.85rem; }
 .unit { margin-left: -8px; }
 
-input[type="number"], input[type="text"], select {
+input[type="number"], input[type="text"], input[type="date"], input[type="search"], input:not([type]), textarea, select {
   font: inherit;
   padding: 4px 8px;
   border: 1px solid var(--line);
@@ -138,3 +138,21 @@ td.note { font-size: 0.85rem; color: var(--muted); }
 
 .site-nav { padding-top: 12px; font-size: 0.9rem; }
 .site-nav a { color: var(--accent); }
+
+.file-button {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+button.danger { color: var(--error); }
+.message { color: var(--accent); white-space: pre-wrap; }
+.wide { width: min(100%, 36rem); }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover, tr.clickable:focus { background: var(--warn-bg); }
+tr.inactive { opacity: 0.55; }
+code { font-size: 0.9em; }
+.nowrap { white-space: nowrap; }

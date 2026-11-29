@@ -1,2 +1,10 @@
 node_modules/
 .DS_Store
+
+# 実在の顧問先データはコミットしない（台帳の書き出しファイルはこの名前・場所で保存する）
+*.local.json
+*.local.csv
+data/private/
+private/
+clients_*.json
+clients_*.csv

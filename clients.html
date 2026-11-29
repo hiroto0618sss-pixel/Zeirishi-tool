@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>顧問先台帳</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="site-nav"><a href="index.html">← ツール一覧</a> ・ <a href="dashboard.html">期限ダッシュボード</a></nav>
+    <h1>顧問先台帳</h1>
+    <p class="lead">顧問先の基本情報（区分・決算月・延長特例・届出の状況・担当・報酬・メモ）を登録します。データはこのブラウザの中（localStorage）にだけ保存されます。</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="actions">
+        <button type="button" id="newButton" class="primary">新しい顧問先</button>
+        <button type="button" id="exportJson">JSONで書き出す</button>
+        <button type="button" id="exportCsv">CSVで書き出す</button>
+        <label class="file-button">JSON/CSVを読み込む<input type="file" id="importFile" accept=".json,.csv,application/json,text/csv" hidden></label>
+        <button type="button" id="loadSample">サンプルを読み込む</button>
+        <button type="button" id="clearAll" class="danger">すべて削除</button>
+      </div>
+      <p id="message" class="message" role="status" hidden></p>
+      <p id="errors" class="errors" role="alert" hidden></p>
+      <div class="row">
+        <label class="label" for="filter">絞り込み</label>
+        <input id="filter" type="search" placeholder="名称・コード・担当・メモ">
+        <label class="choice"><input type="checkbox" id="showInactive"> 契約終了も表示</label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">コード</th>
+              <th scope="col">名称</th>
+              <th scope="col">区分</th>
+              <th scope="col">決算月</th>
+              <th scope="col">延長特例</th>
+              <th scope="col">届出の状況</th>
+              <th scope="col">担当</th>
+              <th scope="col">報酬（月額／決算）</th>
+              <th scope="col">メモ</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="footnote" id="summary"></p>
+    </section>
+
+    <form id="form" class="panel" novalidate hidden>
+      <h2 id="formTitle">顧問先の登録</h2>
+      <fieldset>
+        <legend>基本情報</legend>
+        <div class="row"><label class="label" for="f-code">顧問先コード</label><input id="f-code" name="code" class="num-short"></div>
+        <div class="row"><label class="label" for="f-name">名称</label><input id="f-name" name="name" required class="wide"></div>
+        <div class="row">
+          <span class="label">区分</span>
+          <label class="choice"><input type="radio" name="entityType" value="corporation" checked> 法人</label>
+          <label class="choice"><input type="radio" name="entityType" value="individual"> 個人</label>
+          <label class="choice"><input type="checkbox" name="active" checked> 契約中</label>
+        </div>
+        <div class="row corp-only"><label class="label" for="f-fiscalEndMonth">決算月</label><select id="f-fiscalEndMonth" name="fiscalEndMonth"></select></div>
+        <div class="row corp-only"><label class="label" for="f-establishedDate">設立日</label><input id="f-establishedDate" name="establishedDate" type="date"></div>
+        <div class="row ind-only"><label class="label" for="f-businessStartDate">開業日</label><input id="f-businessStartDate" name="businessStartDate" type="date"></div>
+      </fieldset>
+      <fieldset class="corp-only">
+        <legend>延長特例</legend>
+        <div class="row">
+          <label class="choice"><input type="checkbox" name="corpTaxExtension"> 法人税</label>
+          <select name="corpTaxExtensionMonths" aria-label="延長月数">
+            <option value="1">+1か月</option><option value="2">+2か月</option><option value="3">+3か月</option><option value="4">+4か月</option>
+          </select>
+          <label class="choice"><input type="checkbox" name="consumptionTaxExtension"> 消費税</label>
+          <label class="choice"><input type="checkbox" name="enterpriseTaxExtension"> 法人事業税（知事の承認）</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>届出の状況</legend>
+        <div class="row">
+          <label class="choice"><input type="checkbox" name="blueReturn"> 青色申告</label>
+          <label class="choice"><input type="checkbox" name="withholdingSpecial"> 源泉の納期の特例</label>
+        </div>
+        <div class="row">
+          <label class="label" for="f-consumptionStatus">消費税</label>
+          <select id="f-consumptionStatus" name="consumptionStatus">
+            <option value="unknown">未確認</option><option value="taxable">課税事業者</option><option value="exempt">免税事業者</option>
+          </select>
+          <label class="choice"><input type="checkbox" name="simplifiedTax"> 簡易課税</label>
+          <label class="choice"><input type="checkbox" name="invoiceRegistered"> インボイス登録</label>
+          <input name="invoiceNumber" placeholder="T + 13桁" aria-label="登録番号" class="num">
+        </div>
+        <div class="row">
+          <label class="label" for="f-prevCorpTax">前期の法人税額</label><input id="f-prevCorpTax" name="prevCorpTax" inputmode="numeric" class="num"><span class="unit">円</span>
+          <label class="label" for="f-prevConsumptionTax">前期の消費税額</label><input id="f-prevConsumptionTax" name="prevConsumptionTax" inputmode="numeric" class="num"><span class="unit">円（国税分）</span>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>担当・報酬・メモ</legend>
+        <div class="row"><label class="label" for="f-staff">担当</label><input id="f-staff" name="staff"></div>
+        <div class="row">
+          <label class="label" for="f-monthlyFee">月額顧問報酬</label><input id="f-monthlyFee" name="monthlyFee" inputmode="numeric" class="num"><span class="unit">円</span>
+          <label class="label" for="f-annualFee">決算・申告報酬</label><input id="f-annualFee" name="annualFee" inputmode="numeric" class="num"><span class="unit">円</span>
+        </div>
+        <div class="row"><label class="label" for="f-memo">メモ</label><textarea id="f-memo" name="memo" rows="3" class="wide"></textarea></div>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" class="primary">保存</button>
+        <button type="button" id="cancelButton">閉じる</button>
+        <button type="button" id="deleteButton" class="danger">この顧問先を削除</button>
+      </div>
+      <p id="formErrors" class="errors" role="alert" hidden></p>
+    </form>
+
+    <section class="panel notice">
+      <h2>データの保存について</h2>
+      <ul>
+        <li>登録した内容はこのブラウザの localStorage にだけ保存され、外部へは送信しません。別のブラウザ・別のパソコンでは見えません。ブラウザのデータを消すと消えます。</li>
+        <li>こまめに「JSONで書き出す」でバックアップしてください。書き出したファイル名は <code>clients_YYYYMMDD.local.json</code> です（<code>.gitignore</code> 済み。リポジトリにコミットしないでください）。</li>
+        <li>CSVは Excel で編集できます（UTF-8・BOM付き）。読み込むと、IDか顧問先コードが同じ顧問先は上書き、それ以外は追加します。</li>
+        <li>「サンプルを読み込む」は架空のデータです。</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="data/sample-clients.js"></script>
+  <script src="src/clients.js"></script>
+  <script src="src/storage.js"></script>
+  <script src="clients-app.js"></script>
+</body>
+</html>
